@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenAPI Builder</title>
+<meta name="description" content="Define endpoints, parameters and examples in a GUI, then generate an OpenAPI 3.0 spec.">
+<style>
+:root{
+  --bg:#f4f6f8; --panel:#ffffff; --panel2:#f9fafb; --panel3:#f2f4f7;
+  --border:#e3e7ec; --border2:#d3d9e0;
+  --text:#12161c; --muted:#66707c; --faint:#8b95a1;
+  --accent:#2563eb; --accent-fg:#ffffff; --accent-soft:#e8f0fe;
+  --danger:#d93025; --ok:#0a8754; --warn:#b45309;
+  --get:#0b6e99; --post:#0a8754; --put:#b45309; --patch:#7c3aed; --delete:#d93025; --head:#4b5563; --options:#4b5563;
+  --radius:8px; --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  color-scheme:light;
+}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"]{
+  --bg:#0e1116; --panel:#151a21; --panel2:#1a2028; --panel3:#20262f;
+  --border:#262d37; --border2:#333b47;
+  --text:#e6eaf0; --muted:#98a3b3; --faint:#7b8595;
+  --accent:#4f8cff; --accent-fg:#06101f; --accent-soft:#16233b;
+  --danger:#ff6b5e; --ok:#3ecf8e; --warn:#e0a33c;
+  --get:#3fa9d6; --post:#3ecf8e; --put:#e0a33c; --patch:#a78bfa; --delete:#ff6b5e; --head:#9aa4b2; --options:#9aa4b2;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:13px;color:var(--text)}
+input,select,textarea{background:var(--panel);border:1px solid var(--border2);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
+input:focus,select,textarea:focus{outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical;min-height:60px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:26px}
+label{display:block}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap;font-weight:500}
+.btn:hover{background:var(--panel3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sm{padding:3px 7px;font-size:12px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--panel3);color:var(--text)}
+.btn.danger:hover{color:var(--danger);border-color:var(--danger)}
+.icon-btn{border:none;background:transparent;color:var(--faint);cursor:pointer;padding:2px 5px;border-radius:5px;line-height:1}
+.icon-btn:hover{background:var(--panel3);color:var(--danger)}
+
+header{height:50px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:700;letter-spacing:-.01em}
+.brand small{font-weight:500;color:var(--faint);font-size:11px;letter-spacing:.02em}
+.spacer{flex:1}
+#saveState{font-size:11px;color:var(--faint);min-width:64px;text-align:right}
+
+.layout{display:grid;grid-template-columns:288px minmax(0,1fr);height:calc(100% - 50px)}
+aside{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+main{overflow-y:auto;padding:16px 18px 80px}
+
+.sec{border-bottom:1px solid var(--border)}
+.sec>summary{cursor:pointer;padding:10px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::before{content:"▸";font-size:9px;color:var(--faint);transition:transform .12s}
+.sec[open]>summary::before{transform:rotate(90deg)}
+.sec .body{padding:0 12px 12px;display:grid;gap:9px}
+.row{display:flex;gap:6px;align-items:center}
+
+.ep-head{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 12px}
+.ep-head .lbl{margin:0;flex:1}
+#search{padding:5px 8px;margin:0 12px 8px;width:calc(100% - 24px)}
+#epList{list-style:none;margin:0;padding:0 6px 10px;display:grid;gap:2px}
+#epList li{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+#epList li:hover{background:var(--panel3)}
+#epList li.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+#epList li .path{flex:1;font-family:var(--mono);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#epList li .del{opacity:0;flex:none}
+#epList li:hover .del{opacity:1}
+.m{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 5px;border-radius:4px;flex:none;min-width:46px;text-align:center;color:#fff}
+.m.get{background:var(--get)}.m.post{background:var(--post)}.m.put{background:var(--put)}.m.patch{background:var(--patch)}.m.delete{background:var(--delete)}.m.head{background:var(--head)}.m.options{background:var(--options)}
+.empty{color:var(--faint);font-size:12px;padding:6px 8px;text-align:center}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px}
+.card>h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.card>h3 .spacer{flex:1}
+.card .pad{padding:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+
+table.tbl{width:100%;border-collapse:collapse}
+table.tbl th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);text-align:left;font-weight:700;padding:0 6px 5px}
+table.tbl td{padding:2px 6px 2px 0;vertical-align:middle}
+table.tbl td:last-child{padding-right:0;width:26px}
+.chk{display:flex;align-items:center;justify-content:center}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;padding:0}
+.mono{font-family:var(--mono)}
+.tabs{display:inline-flex;background:var(--panel3);border-radius:6px;padding:2px;gap:2px}
+.tabs button{border:none;background:transparent;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px;color:var(--muted);font-weight:500}
+.tabs button.on{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.inline{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.hint{font-size:11.5px;color:var(--faint)}
+.resp{border:1px solid var(--border);border-radius:var(--radius);background:var(--panel2);padding:11px;margin-bottom:10px}
+.badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:99px;background:var(--panel3);color:var(--muted)}
+.jsonbox{font-family:var(--mono);font-size:12px;min-height:120px;background:var(--panel2)}
+.jsonbox.bad{border-color:var(--danger)}
+.blank{display:grid;align-content:center;justify-items:center;min-height:60vh;text-align:center;color:var(--muted);gap:14px}
+
+.overlay{position:fixed;inset:0;background:rgba(8,11,16,.55);backdrop-filter:blur(2px);z-index:50;display:none;padding:26px}
+.overlay.on{display:grid;place-items:center}
+.sheet{background:var(--panel);border:1px solid var(--border);border-radius:12px;width:min(1000px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.sheet header{background:var(--panel);border-bottom:1px solid var(--border);position:static}
+pre#out{margin:0;flex:1;overflow:auto;padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.5;background:var(--panel2);white-space:pre;tab-size:2}
+.issues{padding:10px 16px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--warn) 12%,var(--panel));font-size:12px;display:grid;gap:3px}
+.issues[hidden]{display:none}
+.issues b{color:var(--warn)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;font-weight:500;opacity:0;transition:.2s;pointer-events:none;z-index:100}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:760px){.layout{grid-template-columns:1fr;height:auto}aside{border-right:none;border-bottom:1px solid var(--border)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">OpenAPI Builder <small>3.0.3</small></div>
+  <div class="spacer"></div>
+  <span id="saveState"></span>
+  <button class="btn sm" id="themeBtn" title="Toggle theme">◐</button>
+  <button class="btn sm" id="importBtn" title="Import a saved project (.json)">Import</button>
+  <button class="btn sm" id="exportBtn" title="Download your project so you can back it up">Export</button>
+  <button class="btn primary" id="genBtn" title="Generate spec (⌘/Ctrl + Enter)">Generate spec</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+
+<div class="layout">
+  <aside>
+    <details class="sec" id="secInfo" open>
+      <summary>API info</summary>
+      <div class="body">
+        <div><div class="lbl">Title</div><input id="iTitle" placeholder="My API"></div>
+        <div class="row">
+          <div style="flex:1"><div class="lbl">Version</div><input id="iVersion" placeholder="1.0.0"></div>
+        </div>
+        <div><div class="lbl">Description</div><textarea id="iDesc" rows="2" placeholder="What this API does"></textarea></div>
+        <div>
+          <div class="lbl">Servers</div>
+          <div id="serverList" class="grid" style="gap:5px"></div>
+          <button class="btn sm ghost" id="addServer" style="margin-top:5px">+ Server</button>
+        </div>
+        <div>
+          <div class="lbl">Auth</div>
+          <select id="authType">
+            <option value="none">None</option>
+            <option value="bearer">Bearer token (JWT)</option>
+            <option value="apiKey">API key</option>
+            <option value="basic">Basic auth</option>
+          </select>
+          <div id="authExtra" class="grid" style="gap:5px;margin-top:5px"></div>
+        </div>
+      </div>
+    </details>
+
+    <div class="ep-head">
+      <div class="lbl">Endpoints <span id="epCount" style="color:var(--faint)"></span></div>
+      <button class="btn sm" id="addEp">+ Add</button>
+    </div>
+    <input id="search" placeholder="Filter…">
+    <ul id="epList"></ul>
+    <div style="padding:0 12px 16px"><button class="btn sm ghost" id="sampleBtn">Load example API</button></div>
+  </aside>
+
+  <main id="editor"></main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <header>
+      <div class="brand" style="font-size:14px">Generated spec</div>
+      <div class="tabs" id="fmtTabs"><button data-fmt="yaml" class="on">YAML</button><button data-fmt="json">JSON</button></div>
+      <div class="spacer"></div>
+      <button class="btn sm" id="copyBtn">Copy</button>
+      <button class="btn sm" id="dlBtn">Download</button>
+      <button class="btn sm ghost" id="closeBtn">✕</button>
+    </header>
+    <div class="issues" id="issues" hidden></div>
+    <pre id="out"></pre>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild;};
+const METHODS=['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'];
+const CODES=['200','201','202','204','400','401','403','404','409','422','429','500','503'];
+const TYPES=[['string','string'],['integer','integer'],['number','number'],['boolean','boolean'],
+  ['date','string · date'],['date-time','string · date-time'],['uuid','string · uuid'],['email','string · email'],['uri','string · uri'],['binary','string · binary (file)'],
+  ['object','object (free-form)'],
+  ['array:string','array of string'],['array:integer','array of integer'],['array:number','array of number'],['array:boolean','array of boolean'],['array:object','array of object']];
+const TYPE_OPTS=TYPES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+const LS='oapi-builder-v1', LS_THEME='oapi-builder-theme';
+
+/* ---------- state ---------- */
+const blankField=()=>({id:uid(),name:'',type:'string',required:false,description:'',example:''});
+const blankBody=()=>({enabled:false,contentType:'application/json',required:true,mode:'fields',isArray:false,fields:[blankField()],json:''});
+const blankResp=(code,desc)=>({id:uid(),code:code||'200',description:desc||'OK',hasBody:true,contentType:'application/json',mode:'fields',isArray:false,fields:[blankField()],json:''});
+const blankEp=()=>({id:uid(),method:'GET',path:'/',summary:'',description:'',tags:'',operationId:'',deprecated:false,secured:true,
+  params:[],body:blankBody(),responses:[blankResp('200','OK')]});
+const blankState=()=>({info:{title:'My API',version:'1.0.0',description:''},servers:[{url:'https://api.example.com',description:''}],
+  auth:{type:'none',keyName:'X-API-Key',keyIn:'header'},endpoints:[],selected:null,filter:''});
+
+let state=blankState();
+try{const raw=localStorage.getItem(LS);if(raw){const p=JSON.parse(raw);if(p&&p.info)state=Object.assign(blankState(),p);}}catch(e){}
+state.endpoints.forEach(ep=>{ // forward-compatible defaults
+  ep.body=Object.assign(blankBody(),ep.body||{});
+  ep.responses=(ep.responses&&ep.responses.length?ep.responses:[blankResp()]).map(r=>Object.assign(blankResp(),r));
+  ep.params=ep.params||[];
+});
+
+let saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  $('#saveState').textContent='Saving…';
+  saveTimer=setTimeout(()=>{
+    try{localStorage.setItem(LS,JSON.stringify(state));$('#saveState').textContent='Saved locally';}
+    catch(e){$('#saveState').textContent='Save failed (storage full)';}
+  },250);
+}
+const currentEp=()=>state.endpoints.find(e=>e.id===state.selected);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800);}
+
+/* generic two-way binding that never re-renders the field being typed in */
+function bind(node,obj,key,after){
+  const isChk=node.type==='checkbox';
+  if(isChk)node.checked=!!obj[key];else node.value=obj[key]==null?'':obj[key];
+  node.addEventListener(isChk?'change':'input',()=>{obj[key]=isChk?node.checked:node.value;save();if(after)after();});
+  return node;
+}
+
+/* ---------- sidebar ---------- */
+function renderServers(){
+  const wrap=$('#serverList');wrap.innerHTML='';
+  state.servers.forEach((s,i)=>{
+    const r=el('<div class="row"><input class="mono" placeholder="https://api.example.com"><button class="icon-btn" title="Remove">✕</button></div>');
+    bind(r.querySelector('input'),s,'url');
+    r.querySelector('button').onclick=()=>{state.servers.splice(i,1);save();renderServers();};
+    wrap.appendChild(r);
+  });
+  if(!state.servers.length)wrap.appendChild(el('<div class="hint">No servers (optional)</div>'));
+}
+function renderAuthExtra(){
+  const w=$('#authExtra');w.innerHTML='';
+  if(state.auth.type==='apiKey'){
+    const r=el('<div class="row"><input placeholder="X-API-Key" style="flex:2"><select style="flex:1"><option value="header">header</option><option value="query">query</option><option value="cookie">cookie</option></select></div>');
+    bind(r.querySelector('input'),state.auth,'keyName');
+    bind(r.querySelector('select'),state.auth,'keyIn');
+    w.appendChild(r);
+  }
+  if(state.auth.type!=='none')w.appendChild(el('<div class="hint">Applied to every endpoint; turn it off per endpoint in the editor.</div>'));
+}
+function renderList(){
+  const ul=$('#epList');ul.innerHTML='';
+  const f=(state.filter||'').toLowerCase();
+  const shown=state.endpoints.filter(e=>!f||(e.path+' '+e.method+' '+e.summary+' '+e.tags).toLowerCase().includes(f));
+  $('#epCount').textContent=state.endpoints.length?'· '+state.endpoints.length:'';
+  if(!shown.length){ul.appendChild(el(`<div class="empty">${state.endpoints.length?'No matches':'No endpoints yet'}</div>`));return;}
+  shown.forEach(ep=>{
+    const li=el(`<li><span class="m ${ep.method.toLowerCase()}">${ep.method}</span><span class="path"></span><button class="icon-btn del" title="Delete">✕</button></li>`);
+    li.querySelector('.path').textContent=ep.path||'/';
+    li.title=ep.summary||ep.path;
+    if(ep.id===state.selected)li.classList.add('active');
+    li.onclick=e=>{if(e.target.closest('.del'))return;state.selected=ep.id;save();renderList();renderEditor();};
+    li.querySelector('.del').onclick=()=>{
+      if(!confirm('Delete '+ep.method+' '+ep.path+'?'))return;
+      state.endpoints=state.endpoints.filter(x=>x.id!==ep.id);
+      if(state.selected===ep.id)state.selected=state.endpoints.length?state.endpoints[0].id:null;
+      save();renderList();renderEditor();
+    };
+    ul.appendChild(li);
+  });
+}
+function addEndpoint(ep){
+  const n=ep||blankEp();
+  state.endpoints.push(n);state.selected=n.id;save();renderList();renderEditor();
+  const p=$('#pathInput');if(p){p.focus();p.setSelectionRange(p.value.length,p.value.length);}
+}
+
+/* ---------- field / body editors ---------- */
+function fieldRows(tbody,fields,onStruct){
+  tbody.innerHTML='';
+  fields.forEach((f,i)=>{
+    const tr=el(`<tr>
+      <td><input class="mono" placeholder="fieldName"></td>
+      <td><select>${TYPE_OPTS}</select></td>
+      <td class="chk"><input type="checkbox" title="Required"></td>
+      <td><input placeholder="what it is"></td>
+      <td><input class="mono" placeholder="example"></td>
+      <td><button class="icon-btn" title="Remove">✕</button></td></tr>`);
+    const [name,type,req,desc,ex]=[tr.children[0].firstChild,tr.children[1].firstChild,tr.children[2].firstChild,tr.children[3].firstChild,tr.children[4].firstChild];
+    bind(name,f,'name');bind(type,f,'type');bind(req,f,'required');bind(desc,f,'description');bind(ex,f,'example');
+    name.addEventListener('keydown',e=>{if(e.key==='Enter'){fields.push(blankField());save();onStruct();}});
+    tr.querySelector('button').onclick=()=>{fields.splice(i,1);if(!fields.length)fields.push(blankField());save();onStruct();};
+    tbody.appendChild(tr);
+  });
+}
+function fieldsEditor(fields,onStruct){
+  const wrap=el(`<div>
+    <table class="tbl"><thead><tr><th style="width:20%">Name</th><th style="width:18%">Type</th><th style="width:44px">Req</th><th>Description</th><th style="width:20%">Example</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-add>+ Field</button><button class="btn sm ghost" data-infer>Infer fields from JSON…</button></div></div>`);
+  const tb=wrap.querySelector('tbody');
+  fieldRows(tb,fields,onStruct);
+  wrap.querySelector('[data-add]').onclick=()=>{fields.push(blankField());save();onStruct();};
+  wrap.querySelector('[data-infer]').onclick=()=>{
+    const txt=prompt('Paste a JSON object — its keys become fields:');
+    if(!txt)return;
+    let obj;try{obj=JSON.parse(txt);}catch(e){return toast('Invalid JSON');}
+    if(Array.isArray(obj))obj=obj[0]||{};
+    if(typeof obj!=='object'||!obj)return toast('Paste a JSON object');
+    const out=Object.keys(obj).map(k=>{
+      const v=obj[k],f=blankField();f.name=k;
+      if(Array.isArray(v)){const it=v[0];f.type='array:'+(typeof it==='object'&&it!==null?'object':typeof it==='number'?(Number.isInteger(it)?'integer':'number'):typeof it==='boolean'?'boolean':'string');f.example=typeof it==='object'?JSON.stringify(v):v.join(', ');}
+      else if(v===null){f.type='string';}
+      else if(typeof v==='object'){f.type='object';f.example=JSON.stringify(v);}
+      else if(typeof v==='boolean'){f.type='boolean';f.example=String(v);}
+      else if(typeof v==='number'){f.type=Number.isInteger(v)?'integer':'number';f.example=String(v);}
+      else{f.type=guessStringType(v);f.example=v;}
+      return f;
+    });
+    fields.length=0;out.forEach(f=>fields.push(f));
+    if(!fields.length)fields.push(blankField());
+    save();onStruct();
+  };
+  return wrap;
+}
+function guessStringType(v){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v))return 'date';
+  if(/^\d{4}-\d{2}-\d{2}[T ]\d{2}:/.test(v))return 'date-time';
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v))return 'uuid';
+  if(/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v))return 'email';
+  if(/^https?:\/\//.test(v))return 'uri';
+  return 'string';
+}
+/* shared body/response payload editor (fields <-> raw JSON example) */
+function payloadEditor(obj,onStruct){
+  const wrap=el(`<div class="grid" style="gap:10px">
+    <div class="row" style="flex-wrap:wrap;gap:10px">
+      <div class="tabs"><button data-mode="fields">Fields</button><button data-mode="json">JSON example</button></div>
+      <label class="inline"><input type="checkbox" data-arr> returns/accepts a list</label>
+      <div class="spacer" style="flex:1"></div>
+      <div style="width:190px"><input class="mono" data-ct placeholder="application/json"></div>
+    </div>
+    <div data-slot></div></div>`);
+  wrap.querySelectorAll('[data-mode]').forEach(b=>{
+    if(b.dataset.mode===obj.mode)b.classList.add('on');
+    b.onclick=()=>{obj.mode=b.dataset.mode;save();onStruct();};
+  });
+  bind(wrap.querySelector('[data-arr]'),obj,'isArray');
+  bind(wrap.querySelector('[data-ct]'),obj,'contentType');
+  const slot=wrap.querySelector('[data-slot]');
+  if(obj.mode==='fields')slot.appendChild(fieldsEditor(obj.fields,onStruct));
+  else{
+    const box=el(`<div><textarea class="jsonbox" spellcheck="false" placeholder='{ "id": 1, "name": "Ada", "tags": ["a","b"] }'></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn sm" data-fmt>Format</button><span class="hint" data-status></span></div></div>`);
+    const ta=box.querySelector('textarea'),st=box.querySelector('[data-status]');
+    const check=()=>{
+      if(!ta.value.trim()){ta.classList.remove('bad');st.textContent='Nested objects welcome — the schema is inferred from this example.';return;}
+      try{JSON.parse(ta.value);ta.classList.remove('bad');st.textContent='Valid JSON ✓';}
+      catch(e){ta.classList.add('bad');st.textContent=e.message;}
+    };
+    bind(ta,obj,'json',check);check();
+    box.querySelector('[data-fmt]').onclick=()=>{
+      try{ta.value=JSON.stringify(JSON.parse(ta.value),null,2);obj.json=ta.value;save();check();}catch(e){toast('Invalid JSON');}
+    };
+    slot.appendChild(box);
+  }
+  return wrap;
+}
+
+/* ---------- main editor ---------- */
+function syncPathParams(ep){
+  const names=[...(ep.path||'').matchAll(/\{([^}\/]+)\}/g)].map(m=>m[1]);
+  names.forEach(n=>{
+    if(!ep.params.some(p=>p.in==='path'&&p.name===n))
+      ep.params.push({id:uid(),in:'path',name:n,type:'string',required:true,description:'',example:''});
+  });
+  return names;
+}
+function paramsEditor(ep,onStruct){
+  const wrap=el(`<div>
+    <table class="tbl"><thead><tr><th style="width:80px">In</th><th style="width:18%">Name</th><th style="width:16%">Type</th><th style="width:44px">Req</th><th>Description</th><th style="width:18%">Example</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:8px">
+      <button class="btn sm" data-q>+ Query param</button>
+      <button class="btn sm" data-h>+ Header</button>
+      <span class="hint">Path params like <code class="mono">{id}</code> are added automatically.</span>
+    </div></div>`);
+  const tb=wrap.querySelector('tbody');
+  const draw=()=>{
+    tb.innerHTML='';
+    if(!ep.params.length){tb.appendChild(el('<tr><td colspan="7"><div class="hint" style="padding:4px 0">No parameters.</div></td></tr>'));return;}
+    ep.params.forEach((p,i)=>{
+      const tr=el(`<tr>
+        <td><select><option value="path">path</option><option value="query">query</option><option value="header">header</option><option value="cookie">cookie</option></select></td>
+        <td><input class="mono" placeholder="name"></td>
+        <td><select>${TYPE_OPTS}</select></td>
+        <td class="chk"><input type="checkbox" title="Required"></td>
+        <td><input placeholder="what it is"></td>
+        <td><input class="mono" placeholder="example"></td>
+        <td><button class="icon-btn" title="Remove">✕</button></td></tr>`);
+      bind(tr.children[0].firstChild,p,'in');
+      bind(tr.children[1].firstChild,p,'name');
+      bind(tr.children[2].firstChild,p,'type');
+      bind(tr.children[3].firstChild,p,'required');
+      bind(tr.children[4].firstChild,p,'description');
+      bind(tr.children[5].firstChild,p,'example');
+      tr.querySelector('button').onclick=()=>{ep.params.splice(i,1);save();draw();};
+      tb.appendChild(tr);
+    });
+  };
+  draw();
+  const add=where=>{ep.params.push({id:uid(),in:where,name:'',type:'string',required:where==='path',description:'',example:''});save();draw();
+    const rows=tb.querySelectorAll('tr');const last=rows[rows.length-1];if(last)last.children[1].firstChild.focus();};
+  wrap.querySelector('[data-q]').onclick=()=>add('query');
+  wrap.querySelector('[data-h]').onclick=()=>add('header');
+  return wrap;
+}
+
+function renderEditor(){
+  const main=$('#editor');main.innerHTML='';
+  const ep=currentEp();
+  if(!ep){
+    const b=el(`<div class="blank"><div><div style="font-size:15px;font-weight:600;margin-bottom:4px">No endpoint selected</div>
+      <div class="hint">Add an endpoint to start describing your API.</div></div>
+      <div class="row"><button class="btn primary" data-add>+ Add endpoint</button><button class="btn" data-sample>Load example API</button></div></div>`);
+    b.querySelector('[data-add]').onclick=()=>addEndpoint();
+    b.querySelector('[data-sample]').onclick=loadSample;
+    main.appendChild(b);return;
+  }
+  const rerender=()=>renderEditor();
+
+  /* basics */
+  const c1=el(`<div class="card"><div class="pad grid" style="gap:12px">
+    <div class="row">
+      <select id="methodSel" style="width:120px;font-family:var(--mono);font-weight:600">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select>
+      <input id="pathInput" class="mono" placeholder="/users/{id}" style="flex:1">
+      <button class="btn sm" data-dup title="Duplicate this endpoint">Duplicate</button>
+    </div>
+    <div><div class="lbl">Summary</div><input data-sum placeholder="Get a user by id"></div>
+    <div class="g2 grid">
+      <div><div class="lbl">Tags (comma separated)</div><input data-tags placeholder="users"></div>
+      <div><div class="lbl">Operation id (auto)</div><input data-oid class="mono"></div>
+    </div>
+    <div><div class="lbl">Description</div><textarea data-desc rows="2" placeholder="Longer explanation, markdown allowed"></textarea></div>
+    <div class="row" style="gap:16px;flex-wrap:wrap">
+      <label class="inline"><input type="checkbox" data-dep> deprecated</label>
+      <label class="inline" data-secwrap><input type="checkbox" data-sec> requires auth</label>
+    </div></div></div>`);
+  const oid=c1.querySelector('[data-oid]');
+  const showAutoId=()=>{oid.placeholder=autoOperationId(ep.method,ep.path||'/');};
+  const msel=c1.querySelector('#methodSel');
+  bind(msel,ep,'method',()=>{renderList();showAutoId();});
+  const pin=c1.querySelector('#pathInput');
+  bind(pin,ep,'path',()=>{renderList();showAutoId();});
+  pin.addEventListener('change',()=>{if(syncPathParams(ep).length){save();rerender();}});
+  bind(c1.querySelector('[data-sum]'),ep,'summary',()=>renderList());
+  bind(c1.querySelector('[data-tags]'),ep,'tags');
+  bind(oid,ep,'operationId');
+  showAutoId();
+  bind(c1.querySelector('[data-desc]'),ep,'description');
+  bind(c1.querySelector('[data-dep]'),ep,'deprecated');
+  bind(c1.querySelector('[data-sec]'),ep,'secured');
+  if(state.auth.type==='none')c1.querySelector('[data-secwrap]').hidden=true;
+  c1.querySelector('[data-dup]').onclick=()=>{
+    const copy=JSON.parse(JSON.stringify(ep));copy.id=uid();
+    copy.params.forEach(p=>p.id=uid());copy.responses.forEach(r=>r.id=uid());
+    const i=state.endpoints.indexOf(ep);state.endpoints.splice(i+1,0,copy);
+    state.selected=copy.id;save();renderList();renderEditor();
+  };
+  main.appendChild(c1);
+
+  /* parameters */
+  const c2=el('<div class="card"><h3>Parameters</h3><div class="pad"></div></div>');
+  c2.querySelector('.pad').appendChild(paramsEditor(ep,rerender));
+  main.appendChild(c2);
+
+  /* request body */
+  const c3=el(`<div class="card"><h3>Request body <span class="spacer"></span>
+    <label class="inline" style="text-transform:none;letter-spacing:0"><input type="checkbox" data-en> enabled</label></h3><div class="pad"></div></div>`);
+  const enChk=c3.querySelector('[data-en]');
+  bind(enChk,ep.body,'enabled',rerender);
+  const pad3=c3.querySelector('.pad');
+  if(ep.body.enabled){
+    const top=el('<div class="row" style="margin-bottom:10px;gap:16px"><label class="inline"><input type="checkbox" data-req> required</label></div>');
+    bind(top.querySelector('[data-req]'),ep.body,'required');
+    pad3.appendChild(top);
+    pad3.appendChild(payloadEditor(ep.body,rerender));
+  }else{
+    pad3.appendChild(el('<div class="hint">No request body. Enable it for POST / PUT / PATCH requests.</div>'));
+  }
+  main.appendChild(c3);
+
+  /* responses */
+  const c4=el('<div class="card"><h3>Responses <span class="spacer"></span><button class="btn sm" data-addr>+ Response</button></h3><div class="pad"></div></div>');
+  const pad4=c4.querySelector('.pad');
+  ep.responses.forEach((r,i)=>{
+    const box=el(`<div class="resp">
+      <div class="row" style="gap:8px;margin-bottom:10px">
+        <input class="mono" list="codeList" style="width:78px;font-weight:600" placeholder="200">
+        <input data-rd placeholder="Description (e.g. User found)" style="flex:1">
+        <label class="inline"><input type="checkbox" data-hb> has body</label>
+        <button class="icon-btn" title="Remove">✕</button>
+      </div><div data-slot></div></div>`);
+    bind(box.children[0].children[0],r,'code');
+    bind(box.querySelector('[data-rd]'),r,'description');
+    bind(box.querySelector('[data-hb]'),r,'hasBody',()=>renderEditor());
+    box.querySelector('.icon-btn').onclick=()=>{ep.responses.splice(i,1);if(!ep.responses.length)ep.responses.push(blankResp());save();renderEditor();};
+    if(r.hasBody)box.querySelector('[data-slot]').appendChild(payloadEditor(r,rerender));
+    else box.querySelector('[data-slot]').appendChild(el('<div class="hint">Empty response (no content).</div>'));
+    pad4.appendChild(box);
+  });
+  c4.querySelector('[data-addr]').onclick=()=>{
+    const used=ep.responses.map(r=>r.code);
+    const next=['400','404','401','500','201'].find(c=>!used.includes(c))||'';
+    const desc={'400':'Bad request','404':'Not found','401':'Unauthorized','500':'Server error','201':'Created'}[next]||'';
+    const r=blankResp(next,desc);
+    if(['400','401','404','500'].includes(next)){r.mode='fields';r.fields=[Object.assign(blankField(),{name:'error',type:'string',description:'Error message',example:desc})];}
+    ep.responses.push(r);save();renderEditor();
+  };
+  main.appendChild(c4);
+  main.appendChild(el(`<datalist id="codeList">${CODES.map(c=>`<option>${c}</option>`).join('')}</datalist>`));
+}
+
+/* ---------- schema helpers ---------- */
+function coerceExample(t,v){
+  if(v==null||v==='')return undefined;
+  const s=String(v);
+  if(t==='integer'||t==='number'){const n=Number(s);return isNaN(n)?s:n;}
+  if(t==='boolean')return /^(true|1|yes|y)$/i.test(s);
+  if(t==='object'){try{return JSON.parse(s);}catch(e){return s;}}
+  if(t.startsWith('array:')){
+    const it=t.slice(6);
+    if(it==='object'){try{const p=JSON.parse(s);return Array.isArray(p)?p:[p];}catch(e){return undefined;}}
+    const parts=s.split(',').map(x=>x.trim()).filter(x=>x!=='');
+    if(it==='integer'||it==='number')return parts.map(x=>{const n=Number(x);return isNaN(n)?x:n;});
+    if(it==='boolean')return parts.map(x=>/^(true|1|yes|y)$/i.test(x));
+    return parts;
+  }
+  return s;
+}
+function typeSchema(t){
+  switch(t){
+    case 'string':return {type:'string'};
+    case 'integer':return {type:'integer'};
+    case 'number':return {type:'number'};
+    case 'boolean':return {type:'boolean'};
+    case 'date':return {type:'string',format:'date'};
+    case 'date-time':return {type:'string',format:'date-time'};
+    case 'uuid':return {type:'string',format:'uuid'};
+    case 'email':return {type:'string',format:'email'};
+    case 'uri':return {type:'string',format:'uri'};
+    case 'binary':return {type:'string',format:'binary'};
+    case 'object':return {type:'object',additionalProperties:true};
+    default:
+      if(t&&t.startsWith('array:'))return {type:'array',items:typeSchema(t.slice(6))};
+      return {type:'string'};
+  }
+}
+function fieldSchema(f){
+  const s=typeSchema(f.type);
+  if(f.description)s.description=f.description;
+  const ex=coerceExample(f.type,f.example);
+  if(ex!==undefined)s.example=ex;
+  return s;
+}
+function schemaFromFields(fields){
+  const props={},required=[];
+  fields.filter(f=>f.name&&f.name.trim()).forEach(f=>{
+    props[f.name.trim()]=fieldSchema(f);
+    if(f.required)required.push(f.name.trim());
+  });
+  const s={type:'object',properties:props};
+  if(required.length)s.required=required;
+  return s;
+}
+function inferSchema(v){
+  if(Array.isArray(v))return {type:'array',items:v.length?inferSchema(v[0]):{}};
+  if(v===null)return {type:'string',nullable:true};
+  if(typeof v==='object'){
+    const props={};Object.keys(v).forEach(k=>props[k]=inferSchema(v[k]));
+    return {type:'object',properties:props};
+  }
+  if(typeof v==='number')return Number.isInteger(v)?{type:'integer'}:{type:'number'};
+  if(typeof v==='boolean')return {type:'boolean'};
+  const s={type:'string'},g=guessStringType(v);
+  if(g!=='string')s.format=g==='date-time'?'date-time':g;
+  return s;
+}
+/* media type object from a payload config; null when there is nothing to describe */
+function mediaFor(p){
+  let schema=null,example;
+  if(p.mode==='json'){
+    if(!p.json||!p.json.trim())return null;
+    let parsed;try{parsed=JSON.parse(p.json);}catch(e){return null;}
+    schema=inferSchema(parsed);example=parsed;
+  }else{
+    const named=p.fields.filter(f=>f.name&&f.name.trim());
+    if(!named.length)return null;
+    schema=schemaFromFields(p.fields);
+  }
+  if(p.isArray){schema={type:'array',items:schema};if(example!==undefined&&!Array.isArray(example))example=[example];}
+  const media={schema};
+  if(example!==undefined)media.example=example;
+  return {[p.contentType||'application/json']:media};
+}
+
+/* ---------- spec builder ---------- */
+function schemeName(){return {bearer:'bearerAuth',apiKey:'apiKeyAuth',basic:'basicAuth'}[state.auth.type];}
+function buildSpec(){
+  const issues=[];
+  const spec={openapi:'3.0.3',info:{title:state.info.title||'Untitled API',version:state.info.version||'1.0.0'}};
+  if(!state.info.title)issues.push('API title is empty — using "Untitled API".');
+  if(!state.info.version)issues.push('API version is empty — using "1.0.0".');
+  if(state.info.description)spec.info.description=state.info.description;
+  const servers=state.servers.filter(s=>s.url&&s.url.trim()).map(s=>{const o={url:s.url.trim()};if(s.description)o.description=s.description;return o;});
+  if(servers.length)spec.servers=servers;
+  servers.forEach(s=>{const v=[...s.url.matchAll(/\{([^}]+)\}/g)].map(m=>m[1]);
+    if(v.length)issues.push(`Server "${s.url}" uses variables (${v.join(', ')}) that are not declared — most tools want a plain URL.`);});
+
+  const auth=state.auth.type;
+  if(auth!=='none'){
+    const n=schemeName();
+    const scheme=auth==='bearer'?{type:'http',scheme:'bearer',bearerFormat:'JWT'}
+      :auth==='basic'?{type:'http',scheme:'basic'}
+      :{type:'apiKey',name:state.auth.keyName||'X-API-Key',in:state.auth.keyIn||'header'};
+    spec.components={securitySchemes:{[n]:scheme}};
+    spec.security=[{[n]:[]}];
+  }
+
+  const tags=[];
+  state.endpoints.forEach(ep=>(ep.tags||'').split(',').map(t=>t.trim()).filter(Boolean).forEach(t=>{if(!tags.includes(t))tags.push(t);}));
+  if(tags.length)spec.tags=tags.map(t=>({name:t}));
+
+  const paths={},seen=new Set();
+  const sorted=state.endpoints.slice().sort((a,b)=>(a.path||'').localeCompare(b.path||'')||METHODS.indexOf(a.method)-METHODS.indexOf(b.method));
+  if(!sorted.length)issues.push('No endpoints defined yet.');
+  sorted.forEach(ep=>{
+    let p=(ep.path||'').trim();
+    if(!p){issues.push('Skipped an endpoint with an empty path.');return;}
+    if(!p.startsWith('/')){p='/'+p;issues.push(`Path "${ep.path}" did not start with "/" — fixed in the output.`);}
+    const key=ep.method+' '+p;
+    if(seen.has(key)){issues.push(`Duplicate operation ${key} — only the first one is kept.`);return;}
+    seen.add(key);
+
+    const op={};
+    if(ep.tags)op.tags=ep.tags.split(',').map(t=>t.trim()).filter(Boolean);
+    if(ep.summary)op.summary=ep.summary;
+    if(ep.description)op.description=ep.description;
+    op.operationId=(ep.operationId||'').trim()||autoOperationId(ep.method,p);
+    if(ep.deprecated)op.deprecated=true;
+
+    const declared=[...p.matchAll(/\{([^}\/]+)\}/g)].map(m=>m[1]);
+    const params=ep.params.filter(x=>x.name&&x.name.trim()).map(x=>{
+      const o={name:x.name.trim(),in:x.in,required:x.in==='path'?true:!!x.required};
+      if(x.description)o.description=x.description;
+      o.schema=typeSchema(x.type);
+      const ex=coerceExample(x.type,x.example);
+      if(ex!==undefined)o.example=ex;
+      return o;
+    });
+    declared.forEach(n=>{if(!params.some(x=>x.in==='path'&&x.name===n))issues.push(`${key}: path parameter {${n}} is not described.`);});
+    params.filter(x=>x.in==='path').forEach(x=>{if(!declared.includes(x.name))issues.push(`${key}: path parameter "${x.name}" is not present in the path.`);});
+    if(params.length)op.parameters=params;
+
+    if(ep.body.enabled){
+      const content=mediaFor(ep.body);
+      if(content){
+        op.requestBody={required:!!ep.body.required,content};
+        if(['GET','DELETE','HEAD','OPTIONS'].includes(ep.method))issues.push(`${key}: a request body on ${ep.method} is unusual — some tools ignore it.`);
+      }else issues.push(`${key}: request body is enabled but empty — omitted.`);
+    }
+
+    const responses={};
+    ep.responses.forEach(r=>{
+      const code=(r.code||'').trim()||'200';
+      if(!/^([1-5]\d\d|default)$/.test(code))issues.push(`${key}: "${code}" is not a valid status code.`);
+      const ro={description:r.description||statusText(code)};
+      if(r.hasBody&&code==='204')issues.push(`${key} → 204: a 204 response cannot have a body — content omitted.`);
+      if(r.hasBody&&code!=='204'){
+        const content=mediaFor(r);
+        if(content)ro.content=content;
+        else issues.push(`${key} → ${code}: body has no fields or example — returned as an empty response.`);
+      }
+      responses[code]=ro;
+    });
+    if(!Object.keys(responses).length)responses['200']={description:'OK'};
+    op.responses=responses;
+
+    if(auth!=='none'&&!ep.secured)op.security=[];
+    paths[p]=paths[p]||{};
+    paths[p][ep.method.toLowerCase()]=op;
+  });
+  spec.paths=paths;
+  return {spec,issues};
+}
+function statusText(c){
+  return {'200':'OK','201':'Created','202':'Accepted','204':'No content','400':'Bad request','401':'Unauthorized','403':'Forbidden','404':'Not found','409':'Conflict','422':'Validation error','429':'Too many requests','500':'Internal server error','503':'Service unavailable'}[c]||'Response';
+}
+function autoOperationId(method,path){
+  const parts=path.split('/').filter(Boolean).map(s=>s.replace(/\{(.+?)\}/,'by-$1'));
+  const slug=parts.join('-').replace(/[^a-zA-Z0-9-]/g,'');
+  const camel=slug.split('-').filter(Boolean).map((w,i)=>i===0?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join('');
+  return method.toLowerCase()+(camel?camel.charAt(0).toUpperCase()+camel.slice(1):'Root');
+}
+
+/* ---------- YAML ---------- */
+function yamlScalar(v){
+  if(v===null)return 'null';
+  if(typeof v==='number'||typeof v==='boolean')return String(v);
+  const s=String(v);
+  if(s==='')return "''";
+  const needs=/^[\s]|[\s]$/.test(s)||/^[-?:,\[\]{}#&*!|>'"%@`]/.test(s)||/:\s/.test(s)||/\s#/.test(s)||/[:]$/.test(s)
+    ||/^(true|false|null|yes|no|on|off|y|n|~)$/i.test(s)               /* booleans & null */
+    ||/^[-+]?(\d[\d_]*\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s)      /* numbers */
+    ||/^0[xob]/i.test(s)                                               /* hex / octal / binary */
+    ||/^[-+]?\.(inf|nan)$/i.test(s)                                    /* .inf / .nan */
+    ||/^\d{4}-\d{1,2}-\d{1,2}([Tt\s].*)?$/.test(s)                   /* dates & timestamps */
+    ||/^[-+]?\d[\d_]*(:[0-5]?\d)+(\.\d+)?$/.test(s);                 /* sexagesimals like 1:30 */
+  return needs?"'"+s.replace(/'/g,"''")+"'":s;
+}
+function yamlKey(k){return /^\d+$/.test(k)?"'"+k+"'":yamlScalar(k);}
+function toYaml(root){
+  const out=[];
+  const isPrim=v=>v===null||typeof v!=='object';
+  const block=(str,ind)=>String(str).replace(/\s+$/,'').split('\n').map(l=>'  '.repeat(ind)+l).join('\n');
+  function map(o,ind){
+    const pad='  '.repeat(ind);
+    Object.keys(o).forEach(k=>{
+      const v=o[k];if(v===undefined)return;
+      const key=yamlKey(k);
+      if(isPrim(v)){
+        if(typeof v==='string'&&v.includes('\n')){out.push(pad+key+': |-');out.push(block(v,ind+1));}
+        else out.push(pad+key+': '+yamlScalar(v));
+      }else if(Array.isArray(v)){
+        if(!v.length){out.push(pad+key+': []');return;}
+        out.push(pad+key+':');seq(v,ind+1);
+      }else{
+        if(!Object.keys(v).length){out.push(pad+key+': {}');return;}
+        out.push(pad+key+':');map(v,ind+1);
+      }
+    });
+  }
+  function seq(a,ind){
+    const pad='  '.repeat(ind);
+    a.forEach(v=>{
+      if(isPrim(v)){
+        if(typeof v==='string'&&v.includes('\n')){out.push(pad+'- |-');out.push(block(v,ind+1));}
+        else out.push(pad+'- '+yamlScalar(v));
+      }else if(Array.isArray(v)){out.push(pad+'-');seq(v,ind+1);}
+      else{
+        const keys=Object.keys(v).filter(k=>v[k]!==undefined);
+        if(!keys.length){out.push(pad+'- {}');return;}
+        const at=out.length;map(v,ind+1);
+        out[at]=pad+'- '+out[at].slice((ind+1)*2);
+      }
+    });
+  }
+  map(root,0);
+  return out.join('\n')+'\n';
+}
+
+/* ---------- output ---------- */
+let lastOut={yaml:'',json:'',fmt:'yaml'};
+function generate(){
+  const {spec,issues}=buildSpec();
+  lastOut.yaml=toYaml(spec);
+  lastOut.json=JSON.stringify(spec,null,2);
+  const box=$('#issues');
+  if(issues.length){
+    box.hidden=false;
+    box.innerHTML='<div><b>'+issues.length+' note'+(issues.length>1?'s':'')+'</b></div>'+issues.map(i=>'<div>· '+escapeHtml(i)+'</div>').join('');
+  }else box.hidden=true;
+  showOut();
+  $('#overlay').classList.add('on');
+}
+function showOut(){
+  $('#out').textContent=lastOut[lastOut.fmt];
+  document.querySelectorAll('#fmtTabs button').forEach(b=>b.classList.toggle('on',b.dataset.fmt===lastOut.fmt));
+}
+const escapeHtml=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function slug(){return (state.info.title||'openapi').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'openapi';}
+function download(name,text,type){
+  const b=new Blob([text],{type:type||'text/plain'}),u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+}
+
+/* ---------- example project ---------- */
+function loadSample(){
+  if(state.endpoints.length&&!confirm('Replace what you have with the example API?'))return;
+  const f=(name,type,required,description,example)=>Object.assign(blankField(),{name,type,required,description,example});
+  const user=[f('id','uuid',true,'Unique user id','3f0c1e2a-9b1a-4f7e-8f1e-2b7c9d0a1b2c'),
+    f('email','email',true,'Email address','ada@example.com'),
+    f('name','string',true,'Full name','Ada Lovelace'),
+    f('role','string',false,'Role','admin'),
+    f('created_at','date-time',true,'When the user was created','2024-05-01T12:00:00Z')];
+  const clone=a=>a.map(x=>Object.assign({},x,{id:uid()}));
+  const err=msg=>{const r=blankResp('404','Not found');r.fields=[f('error','string',true,'Error message',msg)];return r;};
+
+  const list=blankEp();Object.assign(list,{method:'GET',path:'/users',summary:'List users',tags:'users',
+    params:[{id:uid(),in:'query',name:'limit',type:'integer',required:false,description:'Max items to return (default 20)',example:'20'},
+            {id:uid(),in:'query',name:'search',type:'string',required:false,description:'Filter by name or email',example:'ada'}]});
+  list.responses=[Object.assign(blankResp('200','A page of users'),{isArray:true,fields:clone(user)})];
+
+  const get=blankEp();Object.assign(get,{method:'GET',path:'/users/{id}',summary:'Get a user',tags:'users'});
+  syncPathParams(get);get.params[0].description='The user id';get.params[0].type='uuid';
+  get.responses=[Object.assign(blankResp('200','The user'),{fields:clone(user)}),err('User not found')];
+
+  const create=blankEp();Object.assign(create,{method:'POST',path:'/users',summary:'Create a user',tags:'users'});
+  create.body=Object.assign(blankBody(),{enabled:true,fields:[f('email','email',true,'Email address','ada@example.com'),f('name','string',true,'Full name','Ada Lovelace'),f('role','string',false,'Role, defaults to member','admin')]});
+  create.responses=[Object.assign(blankResp('201','User created'),{fields:clone(user)}),
+    Object.assign(err('email is required'),{code:'400',description:'Validation error'})];
+
+  const del=blankEp();Object.assign(del,{method:'DELETE',path:'/users/{id}',summary:'Delete a user',tags:'users'});
+  syncPathParams(del);del.params[0].type='uuid';del.params[0].description='The user id';
+  del.responses=[Object.assign(blankResp('204','Deleted'),{hasBody:false}),err('User not found')];
+
+  state.info={title:'Users API',version:'1.0.0',description:'Example API generated by OpenAPI Builder.'};
+  state.servers=[{url:'https://api.example.com/v1',description:''}];
+  state.auth={type:'bearer',keyName:'X-API-Key',keyIn:'header'};
+  state.endpoints=[list,get,create,del];
+  state.selected=list.id;
+  save();renderAll();
+}
+
+/* ---------- wiring ---------- */
+bind($('#iTitle'),state.info,'title');
+bind($('#iVersion'),state.info,'version');
+bind($('#iDesc'),state.info,'description');
+bind($('#authType'),state.auth,'type',()=>{renderAuthExtra();renderEditor();});
+bind($('#search'),state,'filter',renderList);
+$('#addServer').onclick=()=>{state.servers.push({url:'',description:''});save();renderServers();};
+$('#addEp').onclick=()=>addEndpoint();
+$('#sampleBtn').onclick=loadSample;
+$('#genBtn').onclick=generate;
+$('#closeBtn').onclick=()=>$('#overlay').classList.remove('on');
+$('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')$('#overlay').classList.remove('on');});
+document.querySelectorAll('#fmtTabs button').forEach(b=>b.onclick=()=>{lastOut.fmt=b.dataset.fmt;showOut();});
+$('#copyBtn').onclick=async()=>{
+  const text=lastOut[lastOut.fmt];
+  try{await navigator.clipboard.writeText(text);toast('Copied');}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Copied');}
+};
+$('#dlBtn').onclick=()=>{
+  const yaml=lastOut.fmt==='yaml';
+  download(slug()+'-openapi.'+(yaml?'yaml':'json'),lastOut[lastOut.fmt],yaml?'text/yaml':'application/json');
+};
+$('#exportBtn').onclick=()=>download(slug()+'-project.json',JSON.stringify(state,null,2),'application/json');
+$('#importBtn').onclick=()=>$('#fileIn').click();
+$('#fileIn').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const p=JSON.parse(r.result);
+      if(!p||!p.info||!Array.isArray(p.endpoints))throw new Error('Not an OpenAPI Builder project file');
+      if(!confirm('Replace your current work with '+file.name+'?'))return;
+      state=Object.assign(blankState(),p);
+      state.endpoints.forEach(ep=>{ep.body=Object.assign(blankBody(),ep.body||{});ep.params=ep.params||[];
+        ep.responses=(ep.responses&&ep.responses.length?ep.responses:[blankResp()]).map(x=>Object.assign(blankResp(),x));});
+      if(!state.endpoints.some(x=>x.id===state.selected))state.selected=state.endpoints[0]?state.endpoints[0].id:null;
+      save();renderAll();toast('Project imported');
+    }catch(err){alert('Could not import: '+err.message);}
+    e.target.value='';
+  };
+  r.readAsText(file);
+};
+$('#themeBtn').onclick=()=>{
+  const next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;localStorage.setItem(LS_THEME,next);
+};
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();generate();}
+  if(e.key==='Escape')$('#overlay').classList.remove('on');
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();toast('Saved locally');}
+});
+
+function renderAll(){
+  $('#iTitle').value=state.info.title||'';
+  $('#iVersion').value=state.info.version||'';
+  $('#iDesc').value=state.info.description||'';
+  $('#authType').value=state.auth.type||'none';
+  $('#search').value=state.filter||'';
+  renderServers();renderAuthExtra();renderList();renderEditor();
+}
+(function init(){
+  let t=null;
+  try{t=localStorage.getItem(LS_THEME);}catch(e){}
+  const prefersDark=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme=t||(prefersDark?'dark':'light');
+  if(state.endpoints.length&&!state.endpoints.some(e=>e.id===state.selected))state.selected=state.endpoints[0].id;
+  renderAll();
+  $('#saveState').textContent=localStorage.getItem(LS)?'Saved locally':'Autosaves in this browser';
+})();
+</script>
+</body>
+</html>
